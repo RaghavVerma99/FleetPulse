@@ -239,14 +239,17 @@ async fn alerts_are_cursor_paginated() {
         );
     }
 
-    let (status, json) = get_alerts(&db, "limit=1").await;
+    // Scope pagination to this device so alerts from other tests (which share
+    // the same database) cannot make the second page non-terminal.
+    let scoped = format!("device_id={device_id}&limit=1");
+    let (status, json) = get_alerts(&db, &scoped).await;
     assert_eq!(status, StatusCode::OK);
     let items = json["items"].as_array().unwrap();
     assert_eq!(items.len(), 1);
     let first_id = items[0]["id"].as_str().unwrap().to_owned();
     let next = json["next_before"].as_str().expect("cursor").to_owned();
 
-    let (status, json) = get_alerts(&db, &format!("limit=1&before={}", urlencoding(&next))).await;
+    let (status, json) = get_alerts(&db, &format!("{scoped}&before={}", urlencoding(&next))).await;
     assert_eq!(status, StatusCode::OK);
     let items = json["items"].as_array().unwrap();
     assert_eq!(items.len(), 1);
