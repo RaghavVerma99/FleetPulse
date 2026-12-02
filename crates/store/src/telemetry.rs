@@ -70,8 +70,8 @@ pub async fn ingest_batch(
             Some(count) => Ok(IngestOutcome::Duplicate {
                 accepted: count as usize,
             }),
-            // Same batch_id claimed by a different device: treat as duplicate-shaped
-            // conflict; the handler maps this to a validation error.
+            // Same batch_id claimed by a different device: the handler maps
+            // this to a 409 conflict.
             None => Err(DbError::Conflict),
         };
     }
