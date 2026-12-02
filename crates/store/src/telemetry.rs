@@ -133,7 +133,7 @@ pub async fn ingest_batch(
             })
             .or_insert((reading.ts, reading.value));
     }
-    crate::alerts::evaluate_rules(&mut *tx, device_id, &latest_by_key).await?;
+    crate::alerts::evaluate_rules(&mut tx, device_id, &latest_by_key).await?;
 
     tx.commit().await.map_err(DbError::Query)?;
 
