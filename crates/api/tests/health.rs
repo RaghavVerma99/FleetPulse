@@ -55,6 +55,48 @@ async fn readiness_fails_when_postgres_is_unreachable() {
 }
 
 #[tokio::test]
+async fn generated_request_id_is_echoed_in_response() {
+    let response = app(state(
+        "postgres://fleetpulse:fleetpulse@127.0.0.1:1/fleetpulse",
+    ))
+    .oneshot(Request::get("/health/live").body(Body::empty()).unwrap())
+    .await
+    .expect("router responds");
+
+    assert_eq!(response.status(), StatusCode::OK);
+    let id = response
+        .headers()
+        .get("x-request-id")
+        .and_then(|value| value.to_str().ok())
+        .expect("generated request id is propagated to the response");
+    assert!(!id.is_empty());
+}
+
+#[tokio::test]
+async fn supplied_request_id_is_preserved() {
+    let response = app(state(
+        "postgres://fleetpulse:fleetpulse@127.0.0.1:1/fleetpulse",
+    ))
+    .oneshot(
+        Request::get("/health/live")
+            .header("x-request-id", "test-request-id")
+            .body(Body::empty())
+            .unwrap(),
+    )
+    .await
+    .expect("router responds");
+
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(
+        response
+            .headers()
+            .get("x-request-id")
+            .and_then(|value| value.to_str().ok()),
+        Some("test-request-id")
+    );
+}
+
+#[tokio::test]
 #[ignore = "requires DATABASE_URL pointing at a migrated database"]
 async fn readiness_succeeds_when_postgres_is_up() {
     let database_url =
