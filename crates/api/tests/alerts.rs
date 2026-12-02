@@ -211,13 +211,17 @@ async fn rules_are_scoped_by_device_and_metric() {
     let (_, json) = get_alerts(&db, &format!("device_id={second_id}")).await;
     assert!(json["items"].as_array().unwrap().is_empty());
 
-    // The second device's own rule fires independently.
+    // The second device's own rule fires independently. Scope the counts to
+    // these two devices: all DB-backed tests share one database, so a global
+    // query would also see alerts fired by other tests.
     assert_eq!(
         post_batch(&db, &second_key, Uuid::new_v4(), "temp", 81.0).await,
         StatusCode::CREATED
     );
-    let (_, json) = get_alerts(&db, "").await;
-    assert_eq!(json["items"].as_array().unwrap().len(), 2);
+    let (_, json) = get_alerts(&db, &format!("device_id={first_id}")).await;
+    assert_eq!(json["items"].as_array().unwrap().len(), 1);
+    let (_, json) = get_alerts(&db, &format!("device_id={second_id}")).await;
+    assert_eq!(json["items"].as_array().unwrap().len(), 1);
 }
 
 #[tokio::test]
