@@ -60,6 +60,6 @@ mod tests {
     fn rejects_invalid_limits() {
         assert!(validate_limit(0).is_err());
         assert!(validate_limit(MAX_LIMIT + 1).is_err());
-        assert_eq!(validate_limit(10), Ok(10));
+        assert_eq!(validate_limit(10).expect("valid limit"), 10);
     }
 }
